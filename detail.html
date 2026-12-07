@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>試験資料の詳細 | ARCHIEVE</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<main class="wrap"><div class="card" id="box"></div></main>
+<script src="js/data.js"></script><script src="js/config.js"></script><script src="js/store.js"></script><script src="js/common.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get("id") || "";
+const box = $("box");
+function add(tag, text, cls) { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; box.appendChild(n); return n; }
+function viewer(url) {
+  const f = document.createElement("iframe"); f.src = url; f.style.cssText = "width:100%;height:70vh;border:1px solid #ccd3dc"; box.appendChild(f);
+  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "PDFを新しいタブで開く（表示されないとき）"; a.style.cssText = "display:block;margin:10px 0"; box.appendChild(a);
+}
+function backLink() { const back = document.createElement("a"); back.className = "btn"; back.href = "search.html"; back.textContent = "検索に戻る"; box.appendChild(back); }
+if (id.startsWith("p:")) { // 管理ページで公開した過去問
+  Store.init().then(() => Store.listPublished()).then(async (list) => {
+    const r = list.find((x) => "p:" + x.id === id);
+    if (!r) add("h2", "資料が見つかりません");
+    else { add("h2", r.name); add("p", [r.subject, r.year ? r.year + "年度" : ""].filter(Boolean).join(" / ")); viewer(r.url || (await Store.openUrl(r))); }
+    backLink();
+  }).catch((e) => { add("h2", "読み込めませんでした"); add("p", String(e && e.message || e), "muted"); backLink(); });
+} else {
+  const e = ((window.KOSEN_CONFIG || {}).backend === "supabase" ? [] : EXAMS).find((x) => String(x.id) === id);
+  if (!e) add("h2", "資料が見つかりません");
+  else {
+    add("h2", e.name); add("p", [e.school, e.department, e.grade, e.subject, e.year + "年度", e.term].join(" / "));
+    if (e.file) viewer(e.file); else add("p", "資料準備中です（公開許可を得た資料をここに表示します）。", "muted");
+  }
+  backLink();
+}
+</script>
+</body></html>

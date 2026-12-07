@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>過去問検索 | ARCHIEVE</title><link rel="stylesheet" href="css/style.css">
+<style>.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.full{grid-column:1/-1}</style></head>
+<body>
+<main class="wrap">
+<div class="card"><h2>過去問検索</h2><form id="f" class="form">
+<div><label>高専名</label><select id="school"></select></div>
+<div><label>学科</label><select id="department"></select></div>
+<div><label>学年</label><select id="grade"></select></div>
+<div><label>科目区分</label><select id="category"></select></div>
+<div><label>科目</label><select id="subject"></select></div>
+<div><label>年度</label><select id="year"></select></div>
+<div><label>試験区分</label><select id="term"></select></div>
+<div class="full"><label>キーワード</label><input type="text" id="keyword" placeholder="例：数学 III、電気回路"></div>
+<div class="full"><button class="btn" type="submit">検索する</button> <button class="btn sub" type="reset" id="reset">リセット</button></div>
+</form></div>
+<p id="count" class="muted"></p><div id="list"></div>
+</main>
+<script src="js/data.js"></script><script src="js/subjects.js"></script><script src="js/config.js"></script><script src="js/store.js"></script><script src="js/common.js"></script>
+<script>
+const KEYS = ["school", "department", "grade", "category", "subject", "year", "term"];
+const SAMPLES = (window.KOSEN_CONFIG || {}).backend === "supabase" ? [] : EXAMS; // 見本のデータは、公開サイト(Supabase接続)では出さない
+let PUB = []; // 管理ページで公開した過去問（「科目　年度」）。項目が空のところは、どの条件にも当てはまるものとして扱う
+const asExam = (r) => ({ id: "p:" + r.id, school: "群馬高専", department: "", grade: "", category: "", subject: r.subject, year: String(r.year || ""), term: "", hasAnswer: false, name: r.name, file: r.url || "" });
+fillSelect($("school"), KOSEN.schools, "すべての高専");
+fillSelect($("department"), KOSEN.departments, "すべての学科");
+fillSelect($("grade"), KOSEN.grades, "すべての学年");
+fillSelect($("category"), Object.keys(KOSEN.subjects), "すべての区分");
+fillSelect($("year"), KOSEN.years, "すべての年度");
+fillSelect($("term"), KOSEN.terms, "すべての試験区分");
+function fillSubjects() { // 科目は、時間割の科目名（subjects.js）＋見本のデータの科目
+  fillSelect($("subject"), [...new Set([...SUBJECT_LIST, ...Object.values(KOSEN.subjects).flat()])], "すべての科目");
+}
+function run() {
+  const f = {}; KEYS.forEach((k) => (f[k] = $(k).value));
+  const kw = $("keyword").value.trim().toLowerCase();
+  const hits = SAMPLES.concat(PUB).filter((e) =>
+    KEYS.every((k) => !f[k] || e[k] === f[k] || e[k] === "" || (k === "department" && e.department === "共通")) &&
+    (!kw || [e.name, e.school, e.department, e.subject, e.term].join(" ").toLowerCase().includes(kw)));
+  $("count").textContent = hits.length + "件ヒット";
+  const box = $("list"); box.textContent = "";
+  hits.forEach((e) => {
+    const card = document.createElement("div"); card.className = "card";
+    const h = document.createElement("h3"); h.textContent = e.name;
+    const m = document.createElement("p"); m.className = "muted"; m.textContent = [e.school, e.department, e.grade, e.subject].join(" / ");
+    const b = document.createElement("div");
+    [e.category, e.year + "年度", e.term, e.hasAnswer ? "解答あり" : "解答なし"].forEach((t) => {
+      const s = document.createElement("span"); s.className = "badge"; s.textContent = t; b.appendChild(s);
+    });
+    const a = document.createElement("a"); a.className = "btn"; a.href = "detail.html?id=" + encodeURIComponent(e.id); a.textContent = "詳細を見る";
+    card.append(h, m, b, a); box.appendChild(card);
+  });
+}
+$("f").addEventListener("submit", (ev) => { ev.preventDefault(); run(); });
+$("reset").addEventListener("click", () => setTimeout(() => { fillSubjects(); run(); }));
+fillSubjects(); run();
+Store.init().then(() => Store.listPublished()).then((l) => { PUB = l.map(asExam); const cur = $("year").value; fillSelect($("year"), [...new Set(KOSEN.years.concat(PUB.map((p) => p.year).filter(Boolean)))].sort().reverse(), "すべての年度"); $("year").value = cur; run(); }).catch(() => {}); // 公開済みを読み込めたら、一覧に加える
+</script>
+</body></html>

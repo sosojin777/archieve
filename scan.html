@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>過去問スキャン | ARCHIEVE</title><link rel="stylesheet" href="css/style.css">
+<style>
+.stage{position:relative;touch-action:none;border:1px solid var(--line);background:#e2e8f0;margin:8px 0;line-height:0}
+.stage canvas{width:100%;height:auto;display:block}
+.mask{position:absolute;background:#000;outline:1px solid #fff;cursor:pointer}
+.draft{position:absolute;background:rgba(41,79,120,.35);border:2px dashed var(--navy2);pointer-events:none}
+.bar{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--gold);transition:width .2s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;line-height:1.4}
+.row label{margin:0;font-weight:400}
+</style></head>
+<body>
+<main class="wrap">
+<div class="card"><h2>過去問をスキャン</h2>
+<p class="muted">写真を選ぶと、用紙の四隅を検出してまっすぐに補正し、読みやすい向きに自動で回します。氏名・学籍番号を隠したいときは、画像をなぞると黒塗りできます（任意。黒い枠をタップで削除）。複数の科目をまとめて撮ったときは、各資料の先頭ページで「✂ ここから別の資料」を押すと区切れます。写真は、「📤 ARCHIEVEへ送る」を押すまで、この端末の外には出ません。</p>
+<input type="file" id="files" accept="image/*" multiple>
+<p id="status" class="muted">準備完了。写真を選んでください。</p>
+<button class="btn gold" id="export" disabled>1つのPDFで保存</button>
+<button class="btn" id="exportZip" disabled>資料ごとに分けてZIP保存</button></div>
+<div id="pages" class="grid"></div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/subjects.js"></script>
+<script src="js/store.js"></script>
+<script src="js/common.js"></script>
+<script src="js/scan.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</body></html>
